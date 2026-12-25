@@ -1,0 +1,275 @@
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0a0a0a;
+  --card: #141414;
+  --border: #2a2a2a;
+  --text: #f5f5f5;
+  --muted: #8a8a8a;
+  --accent: #ffffff;
+}
+
+html, body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  min-height: 100vh;
+  overflow-x: hidden;
+  position: relative;
+}
+
+/* ---------- Снежинки ---------- */
+.snow {
+  position: fixed;
+  top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  z-index: 1;
+  overflow: hidden;
+}
+.snowflake {
+  position: absolute;
+  top: -10vh;
+  color: #fff;
+  opacity: 0.7;
+  filter: blur(1px);
+  animation: fall linear infinite;
+  user-select: none;
+}
+@keyframes fall {
+  0%   { transform: translateY(-10vh) translateX(0) rotate(0deg); }
+  100% { transform: translateY(110vh) translateX(30px) rotate(360deg); }
+}
+
+/* ---------- Layout ---------- */
+.container {
+  position: relative;
+  z-index: 2;
+  padding: 16px;
+  max-width: 480px;
+  margin: 0 auto;
+  padding-top: 40px;
+}
+.hidden { display: none !important; }
+
+.card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 24px;
+  animation: fadeIn .4s ease;
+}
+@keyframes fadeIn { from {opacity:0; transform: translateY(10px);} to {opacity:1; transform:none;} }
+
+h1 {
+  font-size: 26px;
+  text-align: center;
+  margin-bottom: 8px;
+  letter-spacing: 1px;
+}
+.subtitle {
+  text-align: center;
+  color: var(--muted);
+  margin-bottom: 20px;
+  font-size: 14px;
+}
+
+label {
+  display: block;
+  margin: 14px 0 6px;
+  font-size: 14px;
+  color: var(--muted);
+}
+input, textarea {
+  width: 100%;
+  background: #1e1e1e;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 12px 14px;
+  color: var(--text);
+  font-size: 15px;
+  font-family: inherit;
+  outline: none;
+  transition: border .2s;
+}
+input:focus, textarea:focus { border-color: var(--accent); }
+textarea { resize: vertical; min-height: 90px; }
+
+.btn {
+  width: 100%;
+  padding: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  margin-top: 14px;
+  transition: all .2s;
+  font-family: inherit;
+}
+.btn.primary {
+  background: #ffffff;
+  color: #0a0a0a;
+  border-color: #ffffff;
+}
+.btn.primary:hover { background: #e0e0e0; }
+.btn.secondary {
+  background: transparent;
+  color: var(--text);
+}
+.btn.secondary:hover { background: #1e1e1e; }
+.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+.hint {
+  text-align: center;
+  color: var(--muted);
+  font-size: 13px;
+  margin-top: 12px;
+}
+
+/* ---------- User badge ---------- */
+.user-badge {
+  text-align: center;
+  margin: 12px 0 20px;
+  font-size: 14px;
+  color: var(--muted);
+}
+.user-badge b { color: var(--text); }
+
+.menu-buttons { display: flex; flex-direction: column; gap: 4px; }
+
+/* ---------- Roulette ---------- */
+.roulette-wrap {
+  position: relative;
+  height: 160px;
+  overflow: hidden;
+  border-radius: 16px;
+  border: 1px solid var(--border);
+  background: #0f0f0f;
+  margin: 20px 0;
+}
+.roulette-track {
+  display: flex;
+  align-items: center;
+  height: 100%;
+  transition: transform 3.5s cubic-bezier(0.15, 0.9, 0.3, 1);
+}
+.roulette-item {
+  flex: 0 0 120px;
+  height: 120px;
+  margin: 0 8px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: #1a1a1a;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  font-size: 12px;
+  text-align: center;
+  padding: 6px;
+}
+.roulette-item img {
+  width: 60px; height: 60px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #fff;
+  background: #333;
+}
+.roulette-pointer {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  transform: translateX(-50%);
+  font-size: 28px;
+  color: #fff;
+  z-index: 3;
+  text-shadow: 0 0 10px #000;
+}
+.roulette-wrap::before,
+.roulette-wrap::after {
+  content: "";
+  position: absolute;
+  top: 0; bottom: 0;
+  width: 50px;
+  z-index: 2;
+  pointer-events: none;
+}
+.roulette-wrap::before { left: 0; background: linear-gradient(90deg, var(--card), transparent); }
+.roulette-wrap::after { right: 0; background: linear-gradient(-90deg, var(--card), transparent); }
+
+/* ---------- Result ---------- */
+.result-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin: 16px 0;
+  padding: 20px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #1a1a1a;
+}
+.avatar {
+  width: 100px; height: 100px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 3px solid #fff;
+  background: #333;
+}
+.result-card h2 { font-size: 22px; text-align: center; }
+.wish-box {
+  width: 100%;
+  padding: 12px;
+  background: #0f0f0f;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  margin-top: 8px;
+}
+.wish-title { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+#resWish { white-space: pre-wrap; font-size: 14px; line-height: 1.5; }
+
+.rules {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: #1a1a1a;
+  margin: 16px 0;
+}
+.rules h3 { margin-bottom: 10px; }
+.rules ul { padding-left: 20px; }
+.rules li { margin: 8px 0; line-height: 1.5; }
+
+/* ---------- Spinner ---------- */
+.spinner {
+  width: 40px; height: 40px;
+  border: 3px solid var(--border);
+  border-top-color: #fff;
+  border-radius: 50%;
+  margin: 20px auto;
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ---------- Modal ---------- */
+.modal {
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  padding: 16px;
+}
+.modal-content {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 20px;
+  padding: 20px;
+  width: 100%;
+  max-width: 440px;
+}
+.modal-buttons { display: flex; gap: 10px; margin-top: 14px; }
+.modal-buttons .btn { margin-top: 0; }
