@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Тайный Санта</title>
+<link rel="stylesheet" href="style.css" />
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+
+<div class="container" id="app">
+  <!-- Loading -->
+  <div id="loader" class="card">
+    <div class="spinner"></div>
+    <p>Загрузка...</p>
+  </div>
+
+  <!-- PROFILE (ввод ФИО и вишлиста) -->
+  <div id="profile" class="card hidden">
+    <h1>🎅 Тайный Санта</h1>
+    <p class="subtitle">Заполни данные, чтобы участвовать</p>
+
+    <label>Имя</label>
+    <input id="firstName" type="text" placeholder="Иван" />
+
+    <label>Фамилия</label>
+    <input id="lastName" type="text" placeholder="Иванов" />
+
+    <label>Вишлист подарка 🎁</label>
+    <textarea id="wishlist" placeholder="Что ты хочешь на Новый год? Опиши подробно (бюджет до 500₽)"></textarea>
+
+    <button class="btn primary" id="saveProfileBtn">Сохранить</button>
+    <p class="hint">После сохранения откроется рулетка</p>
+  </div>
+
+  <!-- MAIN MENU -->
+  <div id="menu" class="card hidden">
+    <h1>🎄 Главное меню</h1>
+    <div class="user-badge" id="userBadge"></div>
+
+    <div class="menu-buttons">
+      <button class="btn primary" id="spinBtn">🎰 Крутить рулетку</button>
+      <button class="btn secondary" id="myWishBtn">📝 Мой вишлист</button>
+      <button class="btn secondary" id="targetWishBtn">🎁 Кому я дарю</button>
+    </div>
+    <p class="hint" id="menuHint"></p>
+  </div>
+
+  <!-- ROULETTE -->
+  <div id="roulette" class="card hidden">
+    <h1>🎰 Рулетка</h1>
+    <p class="subtitle">Кому ты даришь подарок?</p>
+
+    <div class="roulette-wrap">
+      <div class="roulette-track" id="track"></div>
+      <div class="roulette-pointer">▼</div>
+    </div>
+
+    <button class="btn primary" id="startRouletteBtn">Крутить!</button>
+  </div>
+
+  <!-- RESULT -->
+  <div id="result" class="card hidden">
+    <h1>🎉 Тебе выпал(а):</h1>
+    <div class="result-card">
+      <img id="resPhoto" class="avatar" alt="" />
+      <h2 id="resName"></h2>
+      <div class="wish-box">
+        <div class="wish-title">🎁 Вишлист</div>
+        <p id="resWish"></p>
+      </div>
+    </div>
+
+    <div class="rules">
+      <h3>📜 Правила Тайного Санты</h3>
+      <ul>
+        <li>💰 <b>Бюджет — 500 рублей</b></li>
+        <li>🤫 <b>Никому не говори</b>, кому ты даришь</li>
+        <li>📝 Старайся <b>следовать вишлисту</b></li>
+        <li>🎁 Подарок вручи до Нового года</li>
+      </ul>
+    </div>
+
+    <button class="btn primary" id="rulesOkBtn">Понятно!</button>
+  </div>
+
+  <!-- WISHLIST MODAL -->
+  <div id="wishModal" class="modal hidden">
+    <div class="modal-content">
+      <h2 id="wishModalTitle">📝 Мой вишлист</h2>
+      <textarea id="wishModalText" rows="8"></textarea>
+      <div class="modal-buttons">
+        <button class="btn secondary" id="wishCancelBtn">Закрыть</button>
+        <button class="btn primary" id="wishSaveBtn">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
