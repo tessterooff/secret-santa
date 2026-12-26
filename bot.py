@@ -1,4 +1,5 @@
 import asyncio
+import config
 import json
 from contextlib import asynccontextmanager
 
@@ -164,6 +165,11 @@ async def api_wishlist(request: Request):
 
 @app.get("/api/candidates/{tg_id}")
 async def api_candidates(tg_id: int):
+    if not config.can_spin_now():
+        return JSONResponse(
+            {"error": "not_started", "start_utc": config.SPIN_START_UTC.isoformat()},
+            status_code=403
+        )
     u = await db.get_user(tg_id)
     if not u:
         return JSONResponse({"error": "not_found"}, status_code=404)
@@ -178,6 +184,11 @@ async def api_candidates(tg_id: int):
 
 @app.post("/api/spin")
 async def api_spin(request: Request):
+    if not config.can_spin_now():
+        return JSONResponse(
+            {"error": "not_started", "start_utc": config.SPIN_START_UTC.isoformat()},
+            status_code=403
+        )
     data = await request.json()
     tg_id = int(data["tg_id"])
     target_id = int(data["target_id"])
