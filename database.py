@@ -1,6 +1,6 @@
 import aiosqlite
 
-DB_PATH = "santa.db"
+DB_PATH = "/data/santa.db"
 
 async def init_db():
     async with aiosqlite.connect(DB_PATH) as db:
