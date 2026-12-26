@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Админ-панель</title>
+<link rel="stylesheet" href="style.css" />
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  .admin-card { margin-bottom: 14px; }
+  .user-row { display: flex; gap: 10px; align-items: center; padding: 12px; border-bottom: 1px solid #222; }
+  .user-row img { width: 40px; height: 40px; border-radius: 50%; object-fit: cover; background:#333;}
+  .user-info { flex: 1; min-width: 0; }
+  .user-info b { display: block; font-size: 15px; }
+  .user-info small { color: #888; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .user-actions { display: flex; gap: 6px; flex-direction: column; }
+  .mini-btn {
+    background: #1e1e1e; border: 1px solid #333; color: #fff; border-radius: 8px;
+    padding: 6px 10px; font-size: 12px; cursor: pointer;
+  }
+  .mini-btn:hover { background: #2a2a2a; }
+  .mini-btn.danger { color: #ff6b6b; border-color: #552222; }
+  .mini-btn.warn { color: #ffd166; border-color: #554422; }
+  .section-title { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+  .section-title h2 { font-size: 18px; }
+  .reset-btn { padding: 8px 14px; font-size: 13px; width: auto; margin: 0; }
+</style>
+</head>
+<body>
+<div class="snow" id="snow"></div>
+<div class="container">
+  <div class="card admin-card">
+    <h1>🛠 Админ-панель</h1>
+    <p class="subtitle">Управление участниками Тайного Санты</p>
+  </div>
+
+  <div class="card admin-card">
+    <div class="section-title">
+      <h2>👥 Участники</h2>
+      <button class="btn secondary reset-btn" id="resetBtn">Сбросить рулетки</button>
+    </div>
+    <div id="usersList"><div class="spinner"></div></div>
+  </div>
+</div>
+
+<div id="editModal" class="modal hidden">
+  <div class="modal-content">
+    <h2 id="editTitle">Редактировать</h2>
+    <div id="editFields"></div>
+    <div class="modal-buttons">
+      <button class="btn secondary" id="editCancel">Отмена</button>
+      <button class="btn primary" id="editSave">Сохранить</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// Snow
+(function(){
+  const snow = document.getElementById("snow");
+  for (let i = 0; i < 30; i++) {
+    const f = document.createElement("div");
+    f.className = "snowflake";
+    f.innerHTML = ["❄","❅","❆","*","•"][Math.floor(Math.random()*5)];
+    f.style.left = Math.random()*100 + "vw";
+    f.style.fontSize = (Math.random()*16+8)+"px";
+    f.style.animationDuration = (Math.random()*10+8)+"s";
+    f.style.animationDelay = (-Math.random()*20)+"s";
+    f.style.opacity = Math.random()*0.5+0.3;
+    snow.appendChild(f);
+  }
+})();
+
+const tg = window.Telegram.WebApp;
+tg.ready(); tg.expand();
+const adminId = tg.initDataUnsafe?.user?.id;
+if (!adminId) {
+  document.body.innerHTML = "<div class='container'><div class='card'><h1>⚠️ Откройте через Telegram</h1></div></div>";
+  throw new Error("no admin");
+}
+
+async function api(path, method="GET", body=null){
+  const opts = { method };
+  if (body){ opts.headers={"Content-Type":"application/json"}; opts.body=JSON.stringify(body); }
+  const res = await fetch(path, opts);
+  const data = await res.json().catch(()=>({}));
+  if (!res.ok) throw {status: res.status, ...data};
+  return data;
+}
+
+let users = [];
+let editingId = null;
+
+async function loadUsers() {
+  try {
+    const res = await api(`/api/admin/users?tg_id=${adminId}`);
+    users = res.users || [];
+    renderUsers();
+  } catch (e) {
+    document.getElementById("usersList").innerHTML = "<p>Ошибка загрузки</p>";
+  }
+}
+
+function renderUsers() {
+  const list = document.getElementById("usersList");
+  if (users.length === 0) {
+    list.innerHTML = "<p class='hint'>Участников пока нет</p>";
+    return;
+  }
+  list.innerHTML = "";
+  users.forEach(u => {
+    const name = `${u.first_name || ""} ${u.last_name || ""}`.trim() || "—";
+    const row = document.createElement("div");
+    row.className = "user-row";
+    row.innerHTML = `
+      <img src="${u.photo_url || ''}" alt="" onerror="this.style.visibility='hidden'"/>
+      <div class="user-info">
+        <b>${name} ${u.blocked ? "⛔" : ""}</b>
+        <small>ID: ${u.tg_id}</small>
+        <small>🎁 Дарит: ${u.assigned_name || "—"}</small>
+        <small>📝 ${u.wishlist ? u.wishlist.slice(0,40) + (u.wishlist.length>40?"...":"") : "не заполнен"}</small>
+      </div>
+      <div class="user-actions">
+        <button class="mini-btn" data-act="edit">✏️ Имя</button>
+        <button class="mini-btn" data-act="wish">📝 Вишлист</button>
+        <button class="mini-btn ${u.blocked ? '' : 'warn'}" data-act="block">${u.blocked ? "✅ Разблок" : "⛔ Блок"}</button>
+        <button class="mini-btn danger" data-act="delete">🗑 Удалить</button>
+      </div>
+    `;
+    row.querySelectorAll(".mini-btn").forEach(btn => {
+      btn.onclick = () => handleAction(btn.dataset.act, u);
+    });
+    list.appendChild(row);
+  });
+}
+
+async function handleAction(act, u) {
+  if (act === "edit") {
+    editingId = u.tg_id;
+    document.getElementById("editTitle").textContent = `✏️ Имя: ${u.first_name} ${u.last_name}`;
+    document.getElementById("editFields").innerHTML = `
+      <label>Имя</label><input id="efFirst" value="${u.first_name || ""}"/>
+      <label>Фамилия</label><input id="efLast" value="${u.last_name || ""}"/>
+    `;
+    document.getElementById("editSave").onclick = async () => {
+      const fn = document.getElementById("efFirst").value.trim();
+      const ln = document.getElementById("efLast").value.trim();
+      await api("/api/admin/edit_name", "POST", { tg_id: adminId, target_id: u.tg_id, first_name: fn, last_name: ln });
+      document.getElementById("editModal").classList.add("hidden");
+      loadUsers();
+    };
+    document.getElementById("editModal").classList.remove("hidden");
+  } else if (act === "wish") {
+    editingId = u.tg_id;
+    document.getElementById("editTitle").textContent = `📝 Вишлист: ${u.first_name} ${u.last_name}`;
+    document.getElementById("editFields").innerHTML = `
+      <textarea id="efWish" rows="8">${u.wishlist || ""}</textarea>
+    `;
+    document.getElementById("editSave").onclick = async () => {
+      const w = document.getElementById("efWish").value.trim();
+      await api("/api/admin/edit_wishlist", "POST", { tg_id: adminId, target_id: u.tg_id, wishlist: w });
+      document.getElementById("editModal").classList.add("hidden");
+      loadUsers();
+    };
+    document.getElementById("editModal").classList.remove("hidden");
+  } else if (act === "block") {
+    if (!confirm(`${u.blocked ? "Разблокировать" : "Заблокировать"} пользователя?`)) return;
+    await api("/api/admin/block", "POST", { tg_id: adminId, target_id: u.tg_id, blocked: !u.blocked });
+    loadUsers();
+  } else if (act === "delete") {
+    if (!confirm("Удалить пользователя навсегда?")) return;
+    await api("/api/admin/delete", "POST", { tg_id: adminId, target_id: u.tg_id });
+    loadUsers();
+  }
+}
+
+document.getElementById("editCancel").onclick = () => {
+  document.getElementById("editModal").classList.add("hidden");
+};
+
+document.getElementById("resetBtn").onclick = async () => {
+  if (!confirm("Сбросить все назначения рулетки? Все смогут крутить заново.")) return;
+  await api("/api/admin/reset", "POST", { tg_id: adminId });
+  loadUsers();
+};
+
+loadUsers();
+</script>
+</body>
+</html>
