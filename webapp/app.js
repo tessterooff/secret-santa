@@ -45,6 +45,28 @@ async function api(path, method = "GET", body = null) {
   return data;
 }
 
+function canSpinNow() {
+  return new Date() >= SPIN_START_UTC;
+}
+
+// 🎄 Время старта рулетки (UTC). 27.12.2026 18:00 МСК = 15:00 UTC
+const SPIN_START_UTC = new Date("2026-12-27T15:00:00Z");
+
+function formatCountdown(ms) {
+  if (ms <= 0) return "0 сек";
+  const total = Math.floor(ms / 1000);
+  const days = Math.floor(total / 86400);
+  const hours = Math.floor((total % 86400) / 3600);
+  const mins = Math.floor((total % 3600) / 60);
+  const secs = total % 60;
+  const parts = [];
+  if (days) parts.push(`${days} д`);
+  if (hours) parts.push(`${hours} ч`);
+  if (mins) parts.push(`${mins} мин`);
+  parts.push(`${secs} сек`);
+  return parts.join(" ");
+}
+
 // ---------- State ----------
 let currentUser = null;
 
@@ -92,15 +114,48 @@ function showMenu() {
 
   const spinBtn = document.getElementById("spinBtn");
   const hint = document.getElementById("menuHint");
+
   if (currentUser.assigned_to) {
     spinBtn.disabled = true;
     spinBtn.textContent = "🎁 Рулетка уже крутилась";
     hint.textContent = "Ты уже знаешь, кому даришь подарок 🎉";
+    return;
+  }
+
+  if (!canSpinNow()) {
+    spinBtn.disabled = true;
+    spinBtn.textContent = "⏳ Рулетка ещё закрыта";
+    startCountdown();
   } else {
     spinBtn.disabled = false;
     spinBtn.textContent = "🎰 Крутить рулетку";
     hint.textContent = "Крути рулетку, чтобы узнать, кому даришь подарок";
   }
+}
+
+let countdownInterval = null;
+
+function startCountdown() {
+  const hint = document.getElementById("menuHint");
+  if (countdownInterval) clearInterval(countdownInterval);
+
+  function tick() {
+    const now = new Date();
+    const diff = SPIN_START_UTC - now;
+    if (diff <= 0) {
+      clearInterval(countdownInterval);
+      countdownInterval = null;
+      // Время пришло — перерисуем меню
+      if (currentUser && !currentUser.assigned_to) {
+        showMenu();
+      }
+      return;
+    }
+    hint.innerHTML = `⏳ Рулетка откроется <b>27.12.2026 в 18:00 (МСК)</b><br>Осталось: <b>${formatCountdown(diff)}</b>`;
+  }
+
+  tick();
+  countdownInterval = setInterval(tick, 1000);
 }
 
 // ---------- Save profile ----------
@@ -138,6 +193,10 @@ document.getElementById("saveProfileBtn").addEventListener("click", async () => 
 
 // ---------- Roulette ----------
 document.getElementById("spinBtn").addEventListener("click", async () => {
+  if (!canSpinNow()) {
+    alert("Рулетка откроется 27.12.2026 в 18:00 (МСК).");
+    return;
+  }
   try {
     const res = await api(`/api/candidates/${tgId}`);
     const cands = res.candidates || [];
@@ -150,6 +209,9 @@ document.getElementById("spinBtn").addEventListener("click", async () => {
     if (e.error === "already_assigned") {
       alert("Ты уже крутил рулетку!");
       location.reload();
+    } else if (e.error === "not_started") {
+      alert("Рулетка откроется 27.12.2026 в 18:00 (МСК).");
+      startCountdown();
     } else {
       alert(e.message || "Ошибка");
     }
